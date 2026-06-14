@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: #f0f4f8; min-height: 100vh; }
+
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; background: linear-gradient(135deg, #1a3c6e, #2563a8);
+  }
+  .login-box {
+    background: #fff; border-radius: 20px; padding: 40px 32px;
+    width: 100%; max-width: 360px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .login-box h2 { color: #1a3c6e; font-size: 22px; margin-bottom: 8px; }
+  .login-box p  { color: #6b7a99; font-size: 13px; margin-bottom: 28px; }
+  .login-box input {
+    width: 100%; padding: 14px 16px; border: 2px solid #e2e8f0;
+    border-radius: 12px; font-size: 15px; text-align: center;
+    letter-spacing: 4px; outline: none; margin-bottom: 16px; transition: border .2s;
+  }
+  .login-box input:focus { border-color: #2563a8; }
+  .login-box button {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, #1a3c6e, #2563a8);
+    color: #fff; border: none; border-radius: 12px;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .error-msg { color: #dc2626; font-size: 13px; margin-top: 8px; display: none; }
+
+  #dashboard { display: none; }
+  .header {
+    background: linear-gradient(135deg, #1a3c6e, #2563a8);
+    padding: 20px 24px; color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header h1 { font-size: 18px; }
+  .header button {
+    background: rgba(255,255,255,0.2); border: none; color: #fff;
+    padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
+
+  /* تبويبات */
+  .tabs {
+    display: flex; background: #fff;
+    border-bottom: 2px solid #e2e8f0; overflow-x: auto;
+  }
+  .tab {
+    flex: 1; padding: 14px 8px; text-align: center; font-size: 13px;
+    font-weight: 600; color: #6b7a99; cursor: pointer; white-space: nowrap;
+    border-bottom: 3px solid transparent; transition: all .2s;
+  }
+  .tab.active { color: #1a3c6e; border-bottom-color: #2563a8; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .container { padding: 20px 16px; max-width: 600px; margin: 0 auto; }
+
+  .card {
+    background: #fff; border-radius: 16px; padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 16px;
+  }
+  .card h3 { color: #1a3c6e; font-size: 14px; font-weight: 700; margin-bottom: 16px;
+    border-right: 4px solid #2563a8; padding-right: 10px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; color: #6b7a99; font-size: 12px; margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 12px 14px; border: 2px solid #e2e8f0;
+    border-radius: 10px; font-size: 14px; outline: none; transition: border .2s;
+    font-family: inherit;
+  }
+  .field input:focus { border-color: #2563a8; }
+
+  .btn-save {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, #1a3c6e, #2563a8);
+    color: #fff; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* جهات الاتصال */
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .input-row input { flex: 1; min-width: 140px; padding: 12px 14px;
+    border: 2px solid #e2e8f0; border-radius: 10px; font-size: 14px;
+    outline: none; transition: border .2s; font-family: inherit; }
+  .input-row input:focus { border-color: #2563a8; }
+
+  .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .count-badge { background: #eef4ff; color: #2563a8; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .search-input {
+    width: 100%; padding: 10px 14px; border: 2px solid #e2e8f0;
+    border-radius: 10px; font-size: 14px; outline: none; margin-bottom: 14px;
+    font-family: inherit; transition: border .2s;
+  }
+  .search-input:focus { border-color: #2563a8; }
+  .contact-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f4f8; }
+  .contact-item:last-child { border-bottom: none; }
+  .contact-info { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #1a3c6e, #2563a8);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 16px; font-weight: 700; flex-shrink: 0; }
+  .contact-name { font-size: 14px; font-weight: 600; color: #1a3c6e; }
+  .contact-phone { font-size: 12px; color: #6b7a99; margin-top: 2px; direction: ltr; text-align: right; }
+  .btn-delete { background: #fef2f2; border: none; color: #dc2626;
+    width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 16px; flex-shrink: 0; }
+  .empty-state { text-align: center; padding: 30px; color: #6b7a99; font-size: 14px; }
+  .loading-msg { text-align: center; padding: 20px; color: #6b7a99; font-size: 13px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #1a3c6e; color: #fff; padding: 12px 24px; border-radius: 12px;
+    font-size: 14px; display: none; z-index: 999; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div id="login-screen">
+  <div class="login-box">
+    <div style="font-size:48px;margin-bottom:12px;">🔐</div>
+    <h2>لوحة التحكم</h2>
+    <p>أدخل كلمة المرور للدخول</p>
+    <input type="password" id="pass-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">دخول</button>
+    <div class="error-msg" id="err-msg">كلمة المرور خاطئة</div>
+  </div>
+</div>
+
+<!-- لوحة التحكم -->
+<div id="dashboard">
+  <div class="header">
+    <h1>⚙️ لوحة التحكم</h1>
+    <button onclick="doLogout()">خروج</button>
+  </div>
+
+  <!-- التبويبات -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('tab-account')">👤 الحساب</div>
+    <div class="tab" onclick="switchTab('tab-merchant')">🏪 التاجر</div>
+    <div class="tab" onclick="switchTab('tab-contacts')">📞 جهات الاتصال</div>
+  </div>
+
+  <!-- تبويب الحساب -->
+  <div id="tab-account" class="tab-content active">
+    <div class="container">
+      <div class="card">
+        <h3>👤 إعدادات الحساب</h3>
+        <div class="field">
+          <label>الاسم المستعار</label>
+          <input type="text" id="inp-user-name" placeholder="اسم المستخدم">
+        </div>
+        <div class="field">
+          <label>الرصيد الرئيسي (ILS)</label>
+          <input type="number" id="inp-user-balance" placeholder="0.00">
+        </div>
+        <button class="btn-save" id="btn-save-account" onclick="saveAccount()">💾 حفظ إعدادات الحساب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- تبويب التاجر -->
+  <div id="tab-merchant" class="tab-content">
+    <div class="container">
+      <div class="card">
+        <h3>🏪 إعدادات التاجر</h3>
+        <div class="field">
+          <label>اسم التاجر</label>
+          <input type="text" id="inp-merchant-name" placeholder="اسم التاجر">
+        </div>
+        <div class="field">
+          <label>رقم موبايل التاجر</label>
+          <input type="tel" id="inp-merchant-phone" placeholder="05xxxxxxxx">
+        </div>
+        <button class="btn-save" id="btn-save-merchant" onclick="saveMerchant()">💾 حفظ إعدادات التاجر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- تبويب جهات الاتصال -->
+  <div id="tab-contacts" class="tab-content">
+    <div class="container">
+      <div class="card">
+        <h3>➕ إضافة جهة اتصال</h3>
+        <div class="input-row">
+          <input type="text" id="inp-name" placeholder="الاسم الكامل">
+          <input type="tel" id="inp-phone" placeholder="رقم الهاتف">
+        </div>
+        <button class="btn-save" id="btn-add" onclick="addContact()">إضافة</button>
+      </div>
+      <div class="card">
+        <div class="list-header">
+          <h3 style="border:none;padding:0;margin:0;">📞 جهات الاتصال</h3>
+          <span class="count-badge" id="count-badge">0</span>
+        </div>
+        <input type="text" class="search-input" id="search-input" placeholder="🔍 بحث..." oninput="renderContacts()">
+        <div id="contacts-list"><div class="loading-msg">جاري التحميل...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const PASSWORD   = "1832000";
+  const MASTER_KEY = "$2a$10$GlH9Sz6xcpOvRdNQOwA2Re9xHjqpJZVzyobNOiwZpsp4Iyw0Xt2aa";
+  const BIN_ID     = "6a2def2df5f4af5e29eddfeb";
+
+  let dbRecord = {};
+
+  // ========== تسجيل الدخول ==========
+  function doLogin() {
+    if (document.getElementById('pass-input').value === PASSWORD) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('dashboard').style.display   = 'block';
+      loadAll();
+    } else {
+      document.getElementById('err-msg').style.display = 'block';
+    }
+  }
+  function doLogout() {
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('dashboard').style.display   = 'none';
+    document.getElementById('pass-input').value = '';
+  }
+
+  // ========== التبويبات ==========
+  function switchTab(id) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // ========== جلب البيانات ==========
+  async function loadAll() {
+    try {
+      const res  = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+        headers: { 'X-Master-Key': MASTER_KEY }
+      });
+      const data = await res.json();
+      dbRecord   = data.record;
+
+      document.getElementById('inp-user-name').value    = dbRecord.user_name      || '';
+      document.getElementById('inp-user-balance').value = dbRecord.user_balance   || '';
+      document.getElementById('inp-merchant-name').value  = dbRecord.merchant_name  || '';
+      document.getElementById('inp-merchant-phone').value = dbRecord.merchant_phone || '';
+
+      renderContacts();
+    } catch(e) {
+      showToast('❌ تعذّر الاتصال بقاعدة البيانات');
+    }
+  }
+
+  async function saveDB() {
+    await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': MASTER_KEY },
+      body: JSON.stringify(dbRecord)
+    });
+  }
+
+  // ========== حفظ الحساب ==========
+  async function saveAccount() {
+    const btn = document.getElementById('btn-save-account');
+    btn.disabled = true;
+    dbRecord.user_name    = document.getElementById('inp-user-name').value.trim();
+    dbRecord.user_balance = document.getElementById('inp-user-balance').value.trim();
+    await saveDB();
+    btn.disabled = false;
+    showToast('✅ تم حفظ إعدادات الحساب');
+  }
+
+  // ========== حفظ التاجر ==========
+  async function saveMerchant() {
+    const btn = document.getElementById('btn-save-merchant');
+    btn.disabled = true;
+    dbRecord.merchant_name  = document.getElementById('inp-merchant-name').value.trim();
+    dbRecord.merchant_phone = document.getElementById('inp-merchant-phone').value.trim();
+    await saveDB();
+    btn.disabled = false;
+    showToast('✅ تم حفظ إعدادات التاجر');
+  }
+
+  // ========== جهات الاتصال ==========
+  async function addContact() {
+    const name  = document.getElementById('inp-name').value.trim();
+    const phone = document.getElementById('inp-phone').value.trim();
+    if (!name || !phone) return showToast('⚠️ أدخل الاسم والرقم');
+    if (!dbRecord.contacts) dbRecord.contacts = [];
+    if (dbRecord.contacts.find(c => c.phone === phone)) return showToast('⚠️ الرقم موجود مسبقاً');
+
+    const btn = document.getElementById('btn-add');
+    btn.disabled = true;
+    dbRecord.contacts.push({ name, phone });
+    await saveDB();
+    document.getElementById('inp-name').value  = '';
+    document.getElementById('inp-phone').value = '';
+    btn.disabled = false;
+    renderContacts();
+    showToast('✅ تمت الإضافة');
+  }
+
+  async function deleteContact(phone) {
+    dbRecord.contacts = (dbRecord.contacts || []).filter(c => c.phone !== phone);
+    await saveDB();
+    renderContacts();
+    showToast('🗑️ تم الحذف');
+  }
+
+  function renderContacts() {
+    const contacts = dbRecord.contacts || [];
+    const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+    const filtered = q ? contacts.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q)) : contacts;
+
+    document.getElementById('count-badge').textContent = contacts.length;
+
+    if (filtered.length === 0) {
+      document.getElementById('contacts-list').innerHTML = '<div class="empty-state">لا توجد جهات اتصال</div>';
+      return;
+    }
+    document.getElementById('contacts-list').innerHTML = filtered.map(c => `
+      <div class="contact-item">
+        <div class="contact-info">
+          <div class="avatar">${c.name.charAt(0)}</div>
+          <div>
+            <div class="contact-name">${c.name}</div>
+            <div class="contact-phone">${c.phone}</div>
+          </div>
+        </div>
+        <button class="btn-delete" onclick="deleteContact('${c.phone}')">🗑️</button>
+      </div>
+    `).join('');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent  = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2500);
+  }
+</script>
+</body>
+</html>

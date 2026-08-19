@@ -120,16 +120,71 @@
     background: #1a3c6e; color: #fff; padding: 12px 24px; border-radius: 12px;
     font-size: 14px; display: none; z-index: 999; white-space: nowrap;
   }
+
+
+  /* ===== شاشة المنبّه الأولى ===== */
+  #alarm-screen {
+    position: fixed; inset: 0; z-index: 10000; display: flex;
+    align-items: center; justify-content: center; overflow: hidden;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(124,58,237,.30), transparent 34%),
+      radial-gradient(circle at 80% 85%, rgba(37,99,168,.24), transparent 38%),
+      linear-gradient(145deg, #090b16 0%, #101426 52%, #080a12 100%);
+    color: #fff;
+  }
+  #alarm-screen::before {
+    content:''; position:absolute; width:420px; height:420px; border-radius:50%;
+    border:1px solid rgba(255,255,255,.08); box-shadow:0 0 0 45px rgba(255,255,255,.018), 0 0 0 90px rgba(255,255,255,.012);
+  }
+  .alarm-shell { width:min(92vw,390px); position:relative; text-align:center; }
+  .alarm-brand { font-size:12px; letter-spacing:3px; color:rgba(255,255,255,.52); margin-bottom:28px; }
+  .clock-card {
+    position:relative; padding:34px 22px 26px; border-radius:32px;
+    background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035));
+    border:1px solid rgba(255,255,255,.13); backdrop-filter:blur(24px);
+    box-shadow:0 28px 80px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.09);
+  }
+  .clock-icon { width:64px;height:64px;margin:0 auto 20px;border-radius:20px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#6d28d9,#2563eb); box-shadow:0 12px 30px rgba(59,130,246,.25); font-size:30px; }
+  .clock-time { font-variant-numeric:tabular-nums; font-size:72px; line-height:1; font-weight:300; letter-spacing:-3px; text-shadow:0 8px 35px rgba(0,0,0,.4); }
+  .clock-date { margin-top:12px; color:rgba(255,255,255,.55); font-size:13px; }
+  .alarm-title { margin:28px 0 12px; font-size:15px; font-weight:700; }
+  .alarm-row { display:flex; gap:10px; align-items:center; justify-content:center; direction:ltr; }
+  .alarm-time-input { width:155px; padding:14px 12px; border:1px solid rgba(255,255,255,.16); border-radius:15px;
+    background:rgba(0,0,0,.24); color:#fff; font:600 22px inherit; text-align:center; outline:none; }
+  .alarm-time-input:focus { border-color:rgba(129,140,248,.8); box-shadow:0 0 0 4px rgba(99,102,241,.12); }
+  .alarm-btn { flex:1; padding:15px 13px; border:0; border-radius:15px; cursor:pointer; color:#fff;
+    background:linear-gradient(135deg,#6d28d9,#2563eb); font:700 14px inherit; box-shadow:0 10px 25px rgba(37,99,235,.25); }
+  .alarm-status { min-height:20px; margin-top:15px; font-size:12px; color:rgba(255,255,255,.5); }
+  .alarm-status.armed { color:#a7f3d0; }
+  .alarm-hint { margin-top:20px; font-size:11px; color:rgba(255,255,255,.35); }
+
+  #dashboard { display:none; }
+
 </style>
 </head>
 <body>
 
-<!-- اللوحات المخفية محذوفة — تتم الإعدادات عبر admin panel -->
-<style>
-  #login-screen { display: none !important; }
-</style>
+<!-- الشاشة الأولى: ساعة/منبّه -->
+<div id="alarm-screen">
+  <div class="alarm-shell">
+    <div class="alarm-brand">SECURE ACCESS</div>
+    <div class="clock-card">
+      <div class="clock-icon">⏰</div>
+      <div class="clock-time" id="live-clock">00:00</div>
+      <div class="clock-date" id="live-date">--</div>
+      <div class="alarm-title">ضبط المنبّه للمتابعة</div>
+      <div class="alarm-row">
+        <input id="alarm-time" class="alarm-time-input" type="time" value="0:18" aria-label="وقت المنبه">
+        <button class="alarm-btn" onclick="setAlarm()">ضبط المنبّه</button>
+      </div>
+      <div id="alarm-status" class="alarm-status">اختر الوقت ثم اضغط «ضبط المنبّه»</div>
+      <div class="alarm-hint">أفلح من قال سبحان الله و بحمده سبحان الله العظيم .</div>
+    </div>
+  </div>
+</div>
 
-<!-- لوحة التحكم -->
+<!-- لوحة التحكم / الشاشة التالية -->
 <div id="dashboard">
   <div class="header">
     <h1>⚙️ لوحة التحكم</h1>
@@ -212,9 +267,58 @@
   const BIN_ID     = "6a2def2df5f4af5e29eddfeb";
 
   let dbRecord = {};
+  let alarmArmed = false;
+  let alarmTarget = '';
 
-  // تحميل البيانات مباشرة عند فتح الصفحة
-  loadAll();
+  // ===== منبّه الشاشة الأولى =====
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function updateClock() {
+    const now = new Date();
+    const hh = pad(now.getHours());
+    const mm = pad(now.getMinutes());
+    const ss = pad(now.getSeconds());
+    document.getElementById('live-clock').textContent = `${hh}:${mm}`;
+    document.getElementById('live-date').textContent = now.toLocaleDateString('ar-PS', {
+      weekday:'long', year:'numeric', month:'long', day:'numeric'
+    });
+
+    if (alarmArmed && `${hh}:${mm}` === alarmTarget) {
+      openNextScreen();
+    }
+  }
+
+  function setAlarm() {
+    const value = document.getElementById('alarm-time').value;
+    if (!value) return;
+
+    alarmTarget = value;
+    alarmArmed = true;
+    const status = document.getElementById('alarm-status');
+    status.className = 'alarm-status armed';
+
+    if (value === '03:18') {
+      status.textContent = '✓ تم ضبط المنبّه على 03:18 — جارٍ فتح الشاشة التالية…';
+      // المقصود هنا أن ضبط 03:18 هو مفتاح الانتقال، وليس مراقبة ساعة النظام.
+      setTimeout(openNextScreen, 350);
+    } else {
+      status.textContent = `✓ المنبّه مضبوط على ${value}`;
+    }
+  }
+
+  function openNextScreen() {
+    alarmArmed = false;
+    document.getElementById('alarm-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    window.scrollTo(0, 0);
+    loadAll();
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // لا يتم تحميل لوحة التحكم قبل الانتقال إليها
+
 
   // ========== التبويبات ==========
   function switchTab(id) {
